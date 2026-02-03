@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cat vs Dog</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+
+  <style>
+    body{
+      background:#f6f7fb;
+    }
+    .app-wrap{
+      max-width: 860px;
+    }
+    .app-card{
+      border: 0;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(15, 23, 42, .08);
+    }
+    .title{
+      font-weight: 800;
+      letter-spacing: .2px;
+    }
+    .subtitle{
+      color:#64748b;
+    }
+    .panel{
+      border: 1px solid #e5e7eb;
+      border-radius: 14px;
+      background: #fff;
+    }
+    .panel-hd{
+      font-weight: 700;
+      color:#0f172a;
+    }
+    .preview-img{
+      width: 100%;
+      max-height: 420px;
+      object-fit: contain;
+      background: #fff;
+      border-radius: 12px;
+      border: 1px solid #e5e7eb;
+    }
+    .btn-primary{
+      border-radius: 12px;
+      font-weight: 700;
+      padding: 12px 14px;
+    }
+    .chip{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      border: 1px solid #e5e7eb;
+      background: #fff;
+    }
+    .chip.green{
+      border-color: rgba(16,185,129,.35);
+      background: rgba(16,185,129,.10);
+      color: #065f46;
+    }
+    .chip.blue{
+      border-color: rgba(59,130,246,.35);
+      background: rgba(59,130,246,.10);
+      color: #1e3a8a;
+    }
+    .small-note{
+      color:#64748b;
+      font-size: .92rem;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container py-5 app-wrap">
+    <div class="card app-card">
+      <div class="card-body p-4 p-md-5">
+
+        <div class="d-flex align-items-start justify-content-between flex-wrap gap-3 mb-4">
+          <div>
+            <div class="title h3 mb-1">CAT & DOG CLASSIFICATION</div>
+            <div class="subtitle">Tải ảnh lên, xem trước, và nhận kết quả dự đoán.</div>
+          </div>
+          <div class="small-note">
+            <i class="bi bi-shield-check me-1"></i>Hỗ trợ: png/jpg/jpeg/webp
+          </div>
+        </div>
+
+        <!-- FORM -->
+        <form id="uploadForm" action="/predict" method="POST" enctype="multipart/form-data" class="mb-4">
+          <div class="panel p-3 p-md-4">
+            <div class="panel-hd mb-2">
+              <i class="bi bi-cloud-arrow-up me-2"></i>Chọn ảnh để dự đoán
+            </div>
+
+            <div class="row g-3 align-items-end">
+              <div class="col-md-8">
+                <label class="form-label mb-1">Chọn ảnh</label>
+                <input id="fileInput" class="form-control" type="file" name="image" accept="image/*" required>
+                <div id="fileName" class="small-note mt-2">Chưa chọn ảnh</div>
+              </div>
+
+              <div class="col-md-4 d-grid">
+                <button id="btnPredict" class="btn btn-primary" type="submit">
+                  <i class="bi bi-magic me-2"></i>Dự đoán
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <div class="row g-4">
+          <!-- PREVIEW (client-side) -->
+          <div class="col-lg-6">
+            <div class="panel p-3 p-md-4 h-100">
+              <div class="panel-hd mb-3">
+                <i class="bi bi-eye me-2"></i>Xem trước ảnh (trước khi dự đoán)
+              </div>
+
+              <div id="emptyPreview" class="text-center py-5 small-note">
+                <i class="bi bi-image" style="font-size:2rem;"></i>
+                <div class="mt-2">Chọn ảnh để xem preview</div>
+              </div>
+
+              <img id="previewImg" class="preview-img d-none" alt="preview">
+            </div>
+          </div>
+
+          <!-- RESULT (server-side after predict) -->
+          <div class="col-lg-6">
+            <div class="panel p-3 p-md-4 h-100">
+              <div class="panel-hd mb-3">
+                <i class="bi bi-robot me-2"></i>Kết quả dự đoán
+              </div>
+
+              {% if result %}
+                {% if result.error %}
+                  <div class="alert alert-danger mb-0">
+                    <i class="bi bi-exclamation-triangle me-2"></i>{{ result.error }}
+                  </div>
+                {% else %}
+                  <div class="d-flex flex-wrap gap-2 mb-3">
+                    <span class="chip green">
+                      <i class="bi bi-check-circle"></i>
+                      {{ result.label | upper }}
+                    </span>
+                    <span class="chip blue">
+                      <i class="bi bi-bar-chart"></i>
+                      {{ result.confidence }}%
+                    </span>
+                  </div>
+
+                  <!-- ẢNH SAU KHI DỰ ĐOÁN (giữ lại sau reload) -->
+                  <img src="{{ result.image_url }}" class="preview-img" alt="predicted image">
+                  <div class="small-note mt-2">
+                    Ảnh này được lưu trên server và hiển thị lại sau khi bấm “Dự đoán”.
+                  </div>
+                {% endif %}
+              {% else %}
+                <div class="text-center py-5 small-note">
+                  <i class="bi bi-info-circle" style="font-size:1.8rem;"></i>
+                  <div class="mt-2">Chưa có kết quả. Hãy tải ảnh lên và bấm “Dự đoán”.</div>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <hr class="my-4">
+        <div class="small-note">
+          API JSON (tuỳ chọn): <code>/predict_api</code> (POST form-data: image)
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const fileName = document.getElementById("fileName");
+    const previewImg = document.getElementById("previewImg");
+    const emptyPreview = document.getElementById("emptyPreview");
+
+    fileInput.addEventListener("change", () => {
+      const file = fileInput.files?.[0];
+      if (!file) {
+        fileName.textContent = "Chưa chọn ảnh";
+        previewImg.classList.add("d-none");
+        emptyPreview.classList.remove("d-none");
+        return;
+      }
+
+      fileName.textContent = `Đã chọn: ${file.name}`;
+      const url = URL.createObjectURL(file);
+      previewImg.src = url;
+      previewImg.onload = () => URL.revokeObjectURL(url);
+
+      previewImg.classList.remove("d-none");
+      emptyPreview.classList.add("d-none");
+    });
+
+    // Loading trạng thái khi submit
+    document.getElementById("uploadForm").addEventListener("submit", () => {
+      const btn = document.getElementById("btnPredict");
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Đang dự đoán...';
+    });
+  </script>
+</body>
+</html>
